@@ -15,6 +15,8 @@ flutter run
 
 If Flutter asks you to choose a device, select one from the list. You can also run `flutter devices` and then `flutter run -d DEVICE_ID`. The first launch needs internet access; no API key is required.
 
+In Android Studio, open the repository root (the folder containing `pubspec.yaml`), not the `android/` subfolder. Select the `main.dart` Flutter configuration and a device, then choose **Run** or **Debug**.
+
 ## Run the tests
 
 ```bash
