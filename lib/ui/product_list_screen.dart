@@ -25,33 +25,49 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
     final catalog = ref.watch(catalogProvider);
     return Scaffold(
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(child: _header(context)),
-            ...catalog.when(
-              loading: () => [
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-              ],
-              error: (_, _) => [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: StatusPanel(
-                    icon: Icons.wifi_off_rounded,
-                    title: 'Could not load products',
-                    message: 'Check your connection and try again.',
-                    onRetry: () => ref.invalidate(catalogProvider),
+        child: RefreshIndicator(
+          key: const Key('product-refresh'),
+          color: accent,
+          onRefresh: _refreshProducts,
+          child: CustomScrollView(
+            key: const Key('product-scroll'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(child: _header(context)),
+              ...catalog.when(
+                loading: () => [
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: CircularProgressIndicator()),
                   ),
-                ),
-              ],
-              data: (result) => _catalogSlivers(context, result),
-            ),
-          ],
+                ],
+                error: (_, _) => [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: StatusPanel(
+                      icon: Icons.wifi_off_rounded,
+                      title: 'Could not load products',
+                      message: 'Check your connection and try again.',
+                      onRetry: () => ref.invalidate(catalogProvider),
+                    ),
+                  ),
+                ],
+                data: (result) => _catalogSlivers(context, result),
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  Future<void> _refreshProducts() async {
+    try {
+      ref.invalidate(catalogProvider);
+      await ref.read(catalogProvider.future);
+    } catch (_) {
+      // The catalogue error state shows the retry action.
+    }
   }
 
   Widget _header(BuildContext context) => Column(
@@ -77,18 +93,13 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
             const SizedBox(width: 11),
             const Expanded(
               child: Text(
-                'product explorer',
+                'Product Explorer',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 19,
                   letterSpacing: -0.8,
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Refresh products',
-              onPressed: () => ref.invalidate(catalogProvider),
-              icon: const Icon(Icons.refresh_rounded),
             ),
           ],
         ),
@@ -99,15 +110,10 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Find your next\nfavorite thing.',
+              'Explore products',
               style: Theme.of(context).textTheme.headlineLarge,
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'A little bit of everything, all in one place.',
-              style: TextStyle(color: mutedInk, fontSize: 14),
-            ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 18),
             TextField(
               key: const Key('product-search'),
               onChanged: (value) => setState(() => query = value),
@@ -198,22 +204,12 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Explore products',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              Text(
-                '${visible.length} items',
-                style: const TextStyle(
-                  color: mutedInk,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          child: Text(
+            '${visible.length} products',
+            style: const TextStyle(
+              color: mutedInk,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),

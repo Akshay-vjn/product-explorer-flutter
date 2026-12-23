@@ -138,6 +138,20 @@ void main() {
     expect(find.text('Red Lipstick'), findsOneWidget);
   });
 
+  testWidgets('pulling down refreshes the catalogue', (tester) async {
+    final repository = FakeRepository(() async => const CatalogResult([lamp]));
+    await tester.pumpWidget(appWith(repository));
+    await tester.pumpAndSettle();
+    expect(repository.calls, 1);
+    await tester.drag(
+      find.byKey(const Key('product-scroll')),
+      const Offset(0, 360),
+    );
+    await tester.pumpAndSettle();
+    expect(repository.calls, 2);
+    expect(find.text('Sample Lamp'), findsOneWidget);
+  });
+
   testWidgets('gallery can move between product images', (tester) async {
     await tester.pumpWidget(
       appWith(FakeRepository(() async => const CatalogResult([lamp]))),

@@ -1,46 +1,52 @@
 # Product Explorer
 
-A Flutter app for browsing the [DummyJSON products catalogue](https://dummyjson.com/docs/products). Browse the full catalogue, search by title, brand, or category, filter by category, and open a product to see its images and details. The last successful response is saved locally so product information remains available offline.
+A Flutter mobile app that loads products from the [DummyJSON Products API](https://dummyjson.com/docs/products). The catalogue is fetched from the API; no products are hardcoded in the app.
+
+## Features
+
+- **Listing:** Product image, title, price, category, and rating. Search by title, brand, or category; filter with category chips; pull down to refresh.
+- **States:** Loading indicator, empty catalogue message, search no-results message, and network error with a **Try again** button.
+- **Details:** Swipeable image gallery, title, description, price, discount, rating, brand, category, stock, and available SKU, shipping, warranty, returns, availability, and tags.
+- **Offline data:** The last successful catalogue response is saved locally. When a request fails, saved products are shown with an offline label. Product images may be unavailable offline unless the device has cached them.
 
 ## Screenshots
 
-| Product listing | Product details |
+| Listing | Details |
 | --- | --- |
 | ![Product listing](screenshots/product-listing.png) | ![Product details](screenshots/product-details.png) |
 
-## Requirements
-
-- Flutter 3.44 or newer, with Dart 3.12 or newer
-- An Android emulator/device or iOS Simulator/device
-- Internet access for the first catalogue load
-- For iOS builds: macOS, Xcode, CocoaPods, and iOS 15 or newer
-
 ## Setup and run
+
+Requirements: Flutter 3.44 or newer with Dart 3.12 or newer, and an Android or iOS device/simulator. iOS builds require macOS, Xcode, CocoaPods, and iOS 15 or newer.
 
 ```bash
 git clone https://github.com/Akshay-vjn/product-explorer-flutter.git
 cd product-explorer-flutter
 flutter pub get
+flutter devices
 flutter run
 ```
 
-Choose a device with `flutter devices` or use `flutter run -d <device-id>`. No API key or other secret is required. The app requests `https://dummyjson.com/products?limit=0`; prices are shown in the API's dollar denomination.
+If several devices are connected, use `flutter run -d DEVICE_ID` with an ID from `flutter devices`. No API key is needed. The app calls `https://dummyjson.com/products?limit=0` over HTTPS. Prices use the API's dollar denomination. An internet connection is needed for the first load.
 
-## Tests and checks
+## Run checks
 
 ```bash
 flutter analyze
 flutter test
 flutter test --coverage
+flutter build apk --release
 ```
 
-Tests use an injected repository and an HTTP mock client. They verify parsing, persistent cache access, offline fallback, empty and error states, retry, search, category filtering, gallery swipes, navigation, and compact-screen keyboard behavior. They do not call the live API.
+The tests use fake repositories and a mocked HTTP client. They cover parsing, cache persistence and offline fallback, loading/empty/error states and retry, search and category filtering, pull to refresh, gallery swiping, navigation, and a compact-screen keyboard layout. **Tests do not require the live API.**
 
 ## Architecture
 
-- `lib/data/product.dart` parses the API product model, including optional details and gallery images.
-- `lib/data/product_repository.dart` fetches the catalogue with a 12-second timeout and saves the successful JSON in `SharedPreferences`. On a failed request, it reads the cached response and labels the result offline.
-- `lib/main.dart` provides the repository and catalogue through Riverpod. The repository can be overridden in tests.
-- `lib/ui/` contains the listing, details screen, and reusable image, card, status, and theme components.
+The app uses a small layered architecture with a repository and Riverpod state providers:
 
-The catalogue is fetched once at app launch and refreshed with the header refresh button. Search and category filtering operate on the fetched catalogue. Product details use the selected API product, so opening an item does not require another network request. Offline support covers product data; images may be unavailable without a connection unless the platform image cache still contains them.
+- `lib/data/product.dart` parses the product response.
+- `lib/data/product_repository.dart` fetches and validates the catalogue, then saves the JSON with `SharedPreferences`. On a failed request, it reads the saved response.
+- `lib/main.dart` provides the repository and asynchronous catalogue through Riverpod.
+- `lib/ui/` contains the listing, details screen, and reusable cards, images, status panels, and theme.
+
+The selected product is passed from the listing to details, so navigation needs no extra API request. `android/` and `ios/` contain the required mobile project files; generated build output and local settings are excluded from Git.
