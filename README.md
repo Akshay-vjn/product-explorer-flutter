@@ -13,7 +13,7 @@ A Flutter app for browsing the [DummyJSON products catalogue](https://dummyjson.
 - Flutter 3.44 or newer, with Dart 3.12 or newer
 - An Android emulator/device or iOS Simulator/device
 - Internet access for the first catalogue load
-- For iOS builds: macOS, Xcode, and CocoaPods
+- For iOS builds: macOS, Xcode, CocoaPods, and iOS 15 or newer
 
 ## Setup and run
 
@@ -34,7 +34,7 @@ flutter test
 flutter test --coverage
 ```
 
-Tests use an injected repository and an HTTP mock client. They verify parsing, cache fallback, empty and error states, retry, search, navigation, and the offline indicator. They do not call the live API.
+Tests use an injected repository and an HTTP mock client. They verify parsing, persistent cache access, offline fallback, empty and error states, retry, search, category filtering, gallery swipes, navigation, and compact-screen keyboard behavior. They do not call the live API.
 
 ## Architecture
 

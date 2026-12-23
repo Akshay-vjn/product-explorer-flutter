@@ -27,6 +27,26 @@ const lamp = Product(
   tags: ['lighting'],
 );
 
+const lipstick = Product(
+  id: 2,
+  title: 'Red Lipstick',
+  description: 'A bright red lipstick.',
+  category: 'beauty',
+  price: 8.50,
+  discountPercentage: 0,
+  rating: 4.2,
+  stock: 3,
+  brand: 'Color',
+  thumbnail: '',
+  images: [],
+  availabilityStatus: 'In Stock',
+  shippingInformation: '',
+  warrantyInformation: '',
+  returnPolicy: '',
+  sku: '',
+  tags: [],
+);
+
 class FakeRepository implements ProductRepository {
   FakeRepository(this.load);
   Future<CatalogResult> Function() load;
@@ -101,5 +121,61 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Offline · showing saved products'), findsOneWidget);
+  });
+
+  testWidgets('category chip filters the product cards', (tester) async {
+    await tester.pumpWidget(
+      appWith(
+        FakeRepository(() async => const CatalogResult([lamp, lipstick])),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sample Lamp'), findsOneWidget);
+    expect(find.text('Red Lipstick'), findsOneWidget);
+    await tester.tap(find.text('Beauty'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sample Lamp'), findsNothing);
+    expect(find.text('Red Lipstick'), findsOneWidget);
+  });
+
+  testWidgets('gallery can move between product images', (tester) async {
+    await tester.pumpWidget(
+      appWith(FakeRepository(() async => const CatalogResult([lamp]))),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sample Lamp'));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const Key('product-gallery')),
+      const Offset(-400, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('product-gallery')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('search stays usable with a compact viewport and keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(
+      appWith(FakeRepository(() async => const CatalogResult([lamp]))),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('product-search')), 'lamp');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Sample Lamp'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sample Lamp'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

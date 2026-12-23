@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:products/data/product_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 const sampleJson =
     '''{"products":[{"id":1,"title":"Sample Lamp","description":"A warm lamp.","category":"home-decoration","price":19.95,"discountPercentage":12.5,"rating":4.6,"stock":8,"brand":"Bright","thumbnail":"","images":["a.jpg","b.jpg"],"availabilityStatus":"In Stock","shippingInformation":"Ships tomorrow","warrantyInformation":"One year","returnPolicy":"30 days","sku":"LAMP1","tags":["lighting"]}]}''';
@@ -15,6 +18,15 @@ class MemoryCache implements ProductCache {
 }
 
 void main() {
+  test('saved catalogue survives a new cache instance', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final first = PreferencesProductCache(SharedPreferencesAsync());
+    await first.write(sampleJson);
+    final second = PreferencesProductCache(SharedPreferencesAsync());
+    expect(await second.read(), sampleJson);
+  });
+
   test('loads and parses products, then caches the response', () async {
     final cache = MemoryCache();
     final repository = ApiProductRepository(
