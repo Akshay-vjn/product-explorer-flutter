@@ -1,13 +1,37 @@
 # Product Explorer
 
-A Flutter mobile app that loads products from the [DummyJSON Products API](https://dummyjson.com/docs/products). The catalogue is fetched from the API; no products are hardcoded in the app.
+A Flutter mobile app that browses the live [DummyJSON Products API](https://dummyjson.com/docs/products). The catalogue is not hardcoded. The app shows product details and saves the last successful catalogue for offline use.
 
-## Features
+## Run the app
 
-- **Listing:** Product image, title, price, category, and rating. Search by title, brand, or category; filter with category chips; pull down to refresh.
-- **States:** Loading indicator, empty catalogue message, search no-results message, and network error with a **Try again** button.
-- **Details:** Swipeable image gallery, title, description, price, discount, rating, brand, category, stock, and available SKU, shipping, warranty, returns, availability, and tags.
-- **Offline data:** The last successful catalogue response is saved locally. When a request fails, saved products are shown with an offline label. Product images may be unavailable offline unless the device has cached them.
+You need Flutter 3.44+ (Dart 3.12.2+) and an Android or iOS device/simulator. iOS also requires macOS, Xcode, CocoaPods, and iOS 15+.
+
+```bash
+git clone https://github.com/Akshay-vjn/product-explorer-flutter.git
+cd product-explorer-flutter
+flutter pub get
+flutter run
+```
+
+If Flutter asks you to choose a device, select one from the list. You can also run `flutter devices` and then `flutter run -d DEVICE_ID`. The first launch needs internet access; no API key is required.
+
+## Run the tests
+
+```bash
+flutter test
+flutter analyze
+```
+
+Tests use fake repositories and mocked HTTP responses, so they **do not need the live API**. To generate a coverage report, run `flutter test --coverage`.
+
+## Quick manual check
+
+1. Launch the app online. Confirm the listing shows images, titles, prices, categories, and ratings.
+2. Search for a product, choose a category, and pull down to refresh.
+3. Open a product. Check its gallery, description, price, discount, rating, brand, category, stock, and other available details.
+4. Relaunch after a successful online load with internet disabled. Confirm saved products appear with the offline label. Images may be missing offline if the device has not cached them.
+
+Loading, empty, error, retry, search, gallery, navigation, offline, and compact-screen behavior are also covered by automated tests. For a build check, run `flutter build apk --release` for Android or `flutter build ios --simulator` on macOS for iOS.
 
 ## Screenshots
 
@@ -15,38 +39,8 @@ A Flutter mobile app that loads products from the [DummyJSON Products API](https
 | --- | --- |
 | ![Product listing](screenshots/product-listing.png) | ![Product details](screenshots/product-details.png) |
 
-## Setup and run
-
-Requirements: Flutter 3.44 or newer with Dart 3.12 or newer, and an Android or iOS device/simulator. iOS builds require macOS, Xcode, CocoaPods, and iOS 15 or newer.
-
-```bash
-git clone https://github.com/Akshay-vjn/product-explorer-flutter.git
-cd product-explorer-flutter
-flutter pub get
-flutter devices
-flutter run
-```
-
-If several devices are connected, use `flutter run -d DEVICE_ID` with an ID from `flutter devices`. No API key is needed. The app calls `https://dummyjson.com/products?limit=0` over HTTPS. Prices use the API's dollar denomination. An internet connection is needed for the first load.
-
-## Run checks
-
-```bash
-flutter analyze
-flutter test
-flutter test --coverage
-flutter build apk --release
-```
-
-The tests use fake repositories and a mocked HTTP client. They cover parsing, cache persistence and offline fallback, loading/empty/error states and retry, search and category filtering, pull to refresh, gallery swiping, navigation, and a compact-screen keyboard layout. **Tests do not require the live API.**
-
 ## Architecture
 
-The app uses a small layered architecture with a repository and Riverpod state providers:
+The app uses a repository for API and local cache access, with Riverpod providers for asynchronous catalogue state. `lib/data/` contains parsing and repository code; `lib/ui/` contains the listing, details, and reusable components. Tests override the repository, keeping them independent of network availability.
 
-- `lib/data/product.dart` parses the product response.
-- `lib/data/product_repository.dart` fetches and validates the catalogue, then saves the JSON with `SharedPreferences`. On a failed request, it reads the saved response.
-- `lib/main.dart` provides the repository and asynchronous catalogue through Riverpod.
-- `lib/ui/` contains the listing, details screen, and reusable cards, images, status panels, and theme.
-
-The selected product is passed from the listing to details, so navigation needs no extra API request. `android/` and `ios/` contain the required mobile project files; generated build output and local settings are excluded from Git.
+The app fetches `https://dummyjson.com/products?limit=0` and passes the selected product to the details screen without another request. Generated build output and local settings are excluded from Git.
